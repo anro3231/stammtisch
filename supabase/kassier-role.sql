@@ -372,7 +372,7 @@ BEGIN
         'amountCents', v_amount,
         'meetingId', null,
         'source', 'manual',
-        'createdBy', coalesce(nullif(auth.jwt()->>'email', ''), 'Kassier')
+        'createdBy', (SELECT p.member_id FROM public.fantastix_reader_profiles p WHERE p.user_id = auth.uid())
       ));
     v_doc := jsonb_set(v_doc, '{fines}', v_fines, true);
 
