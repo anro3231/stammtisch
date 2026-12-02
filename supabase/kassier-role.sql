@@ -371,7 +371,8 @@ BEGIN
         'reason', v_reason,
         'amountCents', v_amount,
         'meetingId', null,
-        'source', 'manual'
+        'source', 'manual',
+        'createdBy', coalesce(nullif(auth.jwt()->>'email', ''), 'Kassier')
       ));
     v_doc := jsonb_set(v_doc, '{fines}', v_fines, true);
 
