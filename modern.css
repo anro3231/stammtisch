@@ -348,3 +348,23 @@ dialog.fx-inbox-dialog{position:fixed;inset:0;width:min(600px,calc(100% - 24px))
 .term-action-filter-row>.term-action-filters .ranking-filters{display:flex!important;align-items:center!important;flex-wrap:nowrap!important;margin:0!important}
 .term-action-filter-row>.term-add-button{display:inline-flex!important;flex:0 0 42px!important;width:42px!important;min-width:42px!important;max-width:42px!important;height:42px!important;min-height:42px!important;margin:0 0 0 auto!important;padding:0!important;align-items:center!important;justify-content:center!important;border-radius:50%!important;font-size:25px!important;font-weight:500!important;line-height:1!important;white-space:nowrap!important}
 @media(max-width:520px){.term-action-filter-row{flex-wrap:nowrap!important}.term-action-filter-row>.term-action-filters{overflow-x:auto!important;overflow-y:hidden!important}.term-action-filter-row>.term-action-filters .ranking-filters{flex-wrap:nowrap!important}}
+
+
+/* Einzelne Strafen: klare Karten statt enger, schwer lesbarer Tabelle. */
+.fine-entry-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px;margin-top:12px}
+.fine-entry{display:grid;gap:10px;min-width:0;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface,#fff);box-shadow:0 2px 8px #1720330a}
+.fine-entry-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-width:0}
+.fine-entry-person{display:grid;gap:3px;min-width:0}
+.fine-entry-person>strong{font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.fine-entry .fine-date{display:block;margin:0;color:var(--muted);font-size:11px;white-space:nowrap}
+.fine-entry-amount{flex:0 0 auto;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fine-entry-reason{font-size:13px;line-height:1.45;color:var(--ink);overflow-wrap:anywhere}
+.fine-entry-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:9px;border-top:1px solid var(--border)}
+.fine-entry-bottom>div:first-child{display:grid;justify-items:start;gap:5px}
+.fine-entry .fine-status{font-size:11px}
+.fine-entry .fine-paid-date{font-size:11px;color:var(--muted)}
+.fine-entry .fine-actions{justify-content:flex-start;margin:0;max-width:none}
+.fine-entry .cashier-payment{width:100%;margin:0}
+.fine-entry .cashier-payment form{padding-top:10px}
+.fine-entry-by{font-size:11px;color:var(--muted);padding-top:2px}
+@media(max-width:620px){.fine-entry-list{grid-template-columns:minmax(0,1fr);gap:10px}.fine-entry{padding:13px}.fine-entry-bottom{align-items:flex-start}.fine-entry .fine-actions{width:100%}.fine-entry .fine-actions .smallbtn{flex:1}}
