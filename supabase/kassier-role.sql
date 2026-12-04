@@ -430,18 +430,16 @@ BEGIN
     IF v_fine_total IS NULL THEN
       RAISE EXCEPTION 'Strafe nicht gefunden.';
     END IF;
-    SELECT coalesce(sum((p.value->>'amountCents')::bigint), 0)
-    INTO v_paid
-    FROM pg_catalog.jsonb_array_elements(coalesce(v_doc->'payments', '[]'::jsonb)) p(value)
-    WHERE p.value->>'fineId' = v_fine_id;
-    IF v_paid > 0 THEN
-      RAISE EXCEPTION 'Bezahlte Strafen können nicht gelöscht werden.';
-    END IF;
     SELECT coalesce(jsonb_agg(f.value), '[]'::jsonb)
     INTO v_fines
     FROM pg_catalog.jsonb_array_elements(coalesce(v_doc->'fines', '[]'::jsonb)) f(value)
     WHERE f.value->>'id' <> v_fine_id;
     v_doc := jsonb_set(v_doc, '{fines}', v_fines, true);
+    SELECT coalesce(jsonb_agg(p.value), '[]'::jsonb)
+    INTO v_payments
+    FROM pg_catalog.jsonb_array_elements(coalesce(v_doc->'payments', '[]'::jsonb)) p(value)
+    WHERE p.value->>'fineId' <> v_fine_id;
+    v_doc := jsonb_set(v_doc, '{payments}', v_payments, true);
 
   ELSIF p_action = 'fine_payment_reverse' THEN
     v_fine_id := nullif(p_payload->>'fineId', '');
