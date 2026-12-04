@@ -4,6 +4,12 @@ Stammtisch-App als statische Website mit Admin- und Lesemodus sowie Supabase fü
 
 
 - Die Ranglisten enthalten eine eigene Kategorie **Jahres-Sieger** mit einem Pokalsymbol je Jahr. Die Jahressieger-Pokale erscheinen identisch im jeweiligen Mitgliedsprofil (Admin- und Leseransicht). Die historischen Sieger 2021–2025 sind vorbelegt; der Jahreswechsel-Versand ergänzt den Sieger des Vorjahres automatisch.
+## Version 4.3.7
+
+- Automatische Strafe für Mitglieder, die eine Stammtisch-Abstimmfrist ohne Stimme verstreichen lassen. Standardbetrag 2,00 €, im Adminbereich unter Mehr → Abstimmungsfrist & Erinnerung ein- und ausschaltbar sowie konfigurierbar.
+- Serverseitige Prüfung im Minutentakt, unabhängig davon, ob die App geöffnet ist. Pro Stammtisch und Mitglied maximal eine Strafe; Grund: „Nicht abgestimmt“. Bereits abgegebene Stimmen einschließlich „Unsicher“ und „Nicht dabei“ zählen als Abstimmung.
+- Bestehende Stammtische mit bereits abgelaufener Frist werden bei der Einführung nicht rückwirkend bestraft.
+
 ## Version 4.2.6
 
 - Neue Rolle **Kassier**: Admins können sie in der Benutzerverwaltung vergeben. Kassierer können im Lesemodus Strafen erfassen und kassieren, den Kassenstand korrigieren und Ausgaben buchen. Die Berechtigungen werden serverseitig über Supabase-RPCs geprüft.
