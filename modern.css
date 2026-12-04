@@ -368,3 +368,7 @@ dialog.fx-inbox-dialog{position:fixed;inset:0;width:min(600px,calc(100% - 24px))
 .fine-entry .cashier-payment form{padding-top:10px}
 .fine-entry-by{font-size:11px;color:var(--muted);padding-top:2px}
 @media(max-width:620px){.fine-entry-list{grid-template-columns:minmax(0,1fr);gap:10px}.fine-entry{padding:13px}.fine-entry-bottom{align-items:flex-start}.fine-entry .fine-actions{width:100%}.fine-entry .fine-actions .smallbtn{flex:1}}
+
+/* Strafenfilter wie die Filter der Rangliste; Kassa-Kacheln mit gleichem Raster. */
+.fine-status-filters{margin:0 0 12px}.fine-status-filters .ranking-filter{min-width:88px}
+.cash-hero{margin:0 0 16px}.cash-hero+.metric-grid{margin-top:0}
