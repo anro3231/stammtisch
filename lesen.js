@@ -523,7 +523,7 @@ function readerFineBalances(){
  return data.members.map(m=>({...m,...(totals.get(m.id)||{amount:0,count:0})})).sort((a,b)=>b.amount-a.amount||a.name.localeCompare(b.name,'de'));
 }
 function readerFineBalancesHTML(){
- return `<section class="card"><h2>Offene Strafen pro Mitglied</h2><div class="list">${readerFineBalances().map(m=>`<div class="item"><div class="details"><strong>${esc(m.name)}</strong><small>${m.count} offene ${m.count===1?'Strafe':'Strafen'}</small></div><strong class="${m.amount?'red':'muted'}">${money(m.amount)}</strong></div>`).join('')||'<p class="muted">Keine Mitglieder vorhanden.</p>'}</div></section>`;
+ return `<section class="card"><h2>Offene Strafen pro Mitglied</h2><div class="list fine-member-balances">${readerFineBalances().map(m=>`<div class="item"><div class="details"><strong>${esc(m.name)}</strong><small>${m.count} offene ${m.count===1?'Strafe':'Strafen'}</small></div><strong class="${m.amount?'red':'muted'}">${money(m.amount)}</strong></div>`).join('')||'<p class="muted">Keine Mitglieder vorhanden.</p>'}</div></section>`;
 }
 function cash(){
  const cashier=profile?.is_cashier===true,showCash=section('cash')||cashier,showFines=section('fines')||cashier;
