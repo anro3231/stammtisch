@@ -527,6 +527,7 @@ function finesHTML(){
  const fines=[...data.fines].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
  const total=fines.reduce((s,f)=>s+n(f.amountCents),0),paid=data.payments.reduce((s,p)=>s+n(p.amountCents),0);
  const c=cash(),entries=cashHistory().slice(0,cashbookListLimit),next=dueMonthlyPosts();
+ const monthly=`<section class="card"><div class="row"><div><h2>Monatsbeitrag</h2><p class="hint">Beitragshöhe, Buchungstag und Startmonat verwalten.</p></div><button type="button" class="smallbtn" data-action="cash-settings">Einstellungen</button></div></section>`;
  return `${pageHead('','Kassa','')}
  <div class="cash-hero"><span>Aktueller Kontostand</span><div class="cash-balance">${money(accountBalance())}</div><div class="cash-hero-actions"><button class="button" data-action="cash-balance">Kontostand ändern</button><button class="ghost" data-action="cash-expense">− Ausgabe</button></div></div>
  <div class="metric-grid"><div class="metric"><small>Strafen gesamt</small><div class="value">${money(total)}</div></div><div class="metric"><small>Strafen bezahlt</small><div class="value green">${money(paid)}</div></div><div class="metric"><small>Strafen offen</small><div class="value red">${money(total-paid)}</div></div><div class="metric"><small>Straf-Einträge</small><div class="value">${fines.length}</div></div></div>
