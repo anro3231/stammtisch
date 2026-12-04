@@ -372,3 +372,6 @@ dialog.fx-inbox-dialog{position:fixed;inset:0;width:min(600px,calc(100% - 24px))
 /* Strafenfilter wie die Filter der Rangliste; Kassa-Kacheln mit gleichem Raster. */
 .fine-status-filters{margin:0 0 12px}.fine-status-filters .ranking-filter{min-width:88px}
 .cash-hero{margin:0 0 16px}.cash-hero+.metric-grid{margin-top:0}
+
+/* Kassa: Strafe erfassen direkt unter den Kennzahlen, über volle Breite. */
+.fine-create-button{display:block;width:100%;margin:12px 0 18px}
