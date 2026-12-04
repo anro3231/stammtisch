@@ -91,6 +91,9 @@ function validateBackup(v){
  if(v.rsvpReminderHours!==undefined&&(!Number.isInteger(v.rsvpReminderHours)||v.rsvpReminderHours<1||v.rsvpReminderHours>720))throw Error('Ungültige Erinnerungszeit.');
  if(v.rsvpReminderEnabled!==undefined&&typeof v.rsvpReminderEnabled!=='boolean')throw Error('Ungültige Erinnerungseinstellung.');
  if(v.rsvpCutoffHours!==undefined&&(!Number.isInteger(v.rsvpCutoffHours)||v.rsvpCutoffHours<0||v.rsvpCutoffHours>720))throw Error('Ungültige Abstimmungsfrist in Stunden.');
+  if(v.noVoteFineEnabled!==undefined&&typeof v.noVoteFineEnabled!=='boolean')throw Error('Ungültige Einstellung für Nicht-Abstimmer-Strafen.');
+  if(v.noVoteFineAmountCents!==undefined&&(!Number.isSafeInteger(v.noVoteFineAmountCents)||v.noVoteFineAmountCents<=0||v.noVoteFineAmountCents>100000000000))throw Error('Ungültiger Betrag für Nicht-Abstimmer-Strafen.');
+  if(v.noVoteFineStartAt!==undefined&&v.noVoteFineStartAt!==null&&(typeof v.noVoteFineStartAt!=='string'||!Number.isFinite(Date.parse(v.noVoteFineStartAt))))throw Error('Ungültiger Startzeitpunkt für Nicht-Abstimmer-Strafen.');
  const centsOk=x=>Number.isSafeInteger(x)&&Math.abs(x)<1e12;
  if(!v.fines.every(f=>centsOk(f.amountCents) && String(f.reason).length<=600))throw Error('Ungültige Strafbeträge.');
  if(!v.payments.every(p=>centsOk(p.amountCents)))throw Error('Ungültige Zahlungsbeträge.');
@@ -190,6 +193,8 @@ function stats(id,year){const meetings=data.meetings.filter(m=>doneMeeting(m)&&(
 function leaders(year){const rows=rankRows(year);return rows.length&&rows[0].count>0?rows.filter(m=>m.count===rows[0].count):[];}
 function voteReminderHours(){const h=data.rsvpReminderHours;return Number.isInteger(h)&&h>=1&&h<=720?h:24;}
 function voteReminderEnabled(){return data.rsvpReminderEnabled!==false;}
+function noVoteFineEnabled(){return data.noVoteFineEnabled!==false;}
+function noVoteFineAmountCents(){const value=Number(data.noVoteFineAmountCents);return Number.isSafeInteger(value)&&value>0?value:200;}
 function voteDeadlineHours(){const h=Number(data.rsvpCutoffHours);if(data.rsvpCutoffHours!==undefined&&Number.isInteger(h)&&h>=0&&h<=720)return h;const d=Number(data.rsvpCutoffDays);return (Number.isInteger(d)&&d>=0&&d<=14?d:1)*24;}
 function allTime(id){return n(member(id)?.historicalCount)+stats(id).present;}
 function rankRows(year){return [...data.members].sort((a,b)=>(year?yearCount(b.id,year)-yearCount(a.id,year):allTime(b.id)-allTime(a.id))||a.name.localeCompare(b.name,'de')).map((m,i)=>({...m,place:i+1,count:year?yearCount(m.id,year):allTime(m.id),pct:stats(m.id,year).pct}));}
@@ -856,12 +861,17 @@ async function saveReaderAccess(fd){
    await reloadReaderAdminData();if(publicPublished)await publishPublic(false);closeModal();alert('Benutzerzuordnungen gespeichert.');
  }catch(e){alert('Zuordnung fehlgeschlagen: '+e.message+' (Bitte Liste neu laden.)');}
 }
-function voteSettingsForm(){modal('Abstimmungsfrist & Erinnerung',`<form data-form="vote-settings"><div class="field"><label for="vote-hours">Frist: Stunden vor Beginn des Stammtischs</label><input id="vote-hours" name="hours" type="number" min="0" max="720" step="1" value="${voteDeadlineHours()}" required></div><p class="hint">24 = ein Tag vorher · 0 = bis zum Beginn. Maßgeblich ist die Uhrzeit des Stammtischs (Wien).</p><div class="separator"></div><div class="field"><label style="display:flex;align-items:center;gap:9px"><input name="reminderEnabled" type="checkbox" ${voteReminderEnabled()?'checked':''}>Automatische Abstimmungserinnerung</label></div><div class="field"><label for="reminder-hours">Erinnerung: Stunden vor Ablauf der Frist</label><input id="reminder-hours" name="reminderHours" type="number" min="1" max="720" step="1" value="${voteReminderHours()}" required></div><p class="hint">Einmal pro Stammtisch an alle freigeschalteten aktiven Mitglieder, auch wenn sie schon abgestimmt haben. Push erhalten Geräte mit aktivierten Mitteilungen. Beispiel: Stammtisch Freitag 19 Uhr, Frist 24 Stunden, Erinnerung 24 Stunden → Erinnerung Mittwoch 19 Uhr.</p>${footer('Einstellungen speichern')}</form>`);}
+function voteSettingsForm(){modal('Abstimmungsfrist & Erinnerung',`<form data-form="vote-settings"><div class="field"><label for="vote-hours">Frist: Stunden vor Beginn des Stammtischs</label><input id="vote-hours" name="hours" type="number" min="0" max="720" step="1" value="${voteDeadlineHours()}" required></div><p class="hint">24 = ein Tag vorher · 0 = bis zum Beginn. Maßgeblich ist die Uhrzeit des Stammtischs (Wien).</p><div class="separator"></div><div class="field"><label style="display:flex;align-items:center;gap:9px"><input name="reminderEnabled" type="checkbox" ${voteReminderEnabled()?'checked':''}>Automatische Abstimmungserinnerung</label></div><div class="field"><label for="reminder-hours">Erinnerung: Stunden vor Ablauf der Frist</label><input id="reminder-hours" name="reminderHours" type="number" min="1" max="720" step="1" value="${voteReminderHours()}" required></div><p class="hint">Einmal pro Stammtisch an alle freigeschalteten aktiven Mitglieder, auch wenn sie schon abgestimmt haben. Push erhalten Geräte mit aktivierten Mitteilungen. Beispiel: Stammtisch Freitag 19 Uhr, Frist 24 Stunden, Erinnerung 24 Stunden → Erinnerung Mittwoch 19 Uhr.</p><div class="separator"></div><h3>Strafe bei fehlender Abstimmung</h3><div class="field"><label style="display:flex;align-items:center;gap:9px"><input name="noVoteFineEnabled" type="checkbox" ${noVoteFineEnabled()?'checked':''}>Automatisch eine Strafe anlegen, wenn ein Mitglied nicht rechtzeitig abstimmt</label></div><div class="field"><label for="no-vote-fine-amount">Strafbetrag (€)</label><input id="no-vote-fine-amount" name="noVoteFineAmount" type="text" inputmode="decimal" value="${(noVoteFineAmountCents()/100).toFixed(2).replace('.',',')}" required></div><p class="hint">Die Prüfung läuft serverseitig nach Fristende. Pro Stammtisch und Mitglied wird höchstens eine Strafe mit dem Grund „Nicht abgestimmt“ angelegt. Eine nachträgliche Fristverschiebung erzeugt keine zweite Strafe.</p>${footer('Einstellungen speichern')}</form>`);}
 function saveVoteSettings(fd){
- const hours=Number(fd.get('hours')),reminderHours=Number(fd.get('reminderHours'));
+ const hours=Number(fd.get('hours')),reminderHours=Number(fd.get('reminderHours')),fineAmount=moneyToCents(fd.get('noVoteFineAmount')),fineEnabled=fd.has('noVoteFineEnabled');
  if(!Number.isInteger(hours)||hours<0||hours>720)return alert('Bitte 0 bis 720 Stunden für die Frist eingeben.');
  if(!Number.isInteger(reminderHours)||reminderHours<1||reminderHours>720)return alert('Bitte 1 bis 720 Stunden für die Erinnerung eingeben.');
- data.rsvpCutoffHours=hours;data.rsvpReminderHours=reminderHours;data.rsvpReminderEnabled=fd.has('reminderEnabled');closeModal();persist();
+ if(!Number.isSafeInteger(fineAmount)||fineAmount<=0||fineAmount>100000000000)return alert('Bitte einen gültigen positiven Strafbetrag eingeben.');
+ const wasEnabled=noVoteFineEnabled();
+ data.rsvpCutoffHours=hours;data.rsvpReminderHours=reminderHours;data.rsvpReminderEnabled=fd.has('reminderEnabled');
+ data.noVoteFineEnabled=fineEnabled;data.noVoteFineAmountCents=fineAmount;
+ if(fineEnabled&&(!wasEnabled||!data.noVoteFineStartAt))data.noVoteFineStartAt=new Date().toISOString();
+ closeModal();persist();
 }
 
 async function noticesAdminList(){
