@@ -1,14 +1,14 @@
 // No live database calls. Verify the admin controls and persistence of no-vote fine settings.
 const fs=require('node:fs'),assert=require('node:assert/strict'),{JSDOM}=require(process.env.FANTASTIX_JSDOM||'jsdom');
 const alerts=[];
-const dom=new JSDOM(fs.readFileSync(__dirname+'/index.html','utf8').replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi,''),{url:'https://example.test/',runScripts:'outside-only'});
+const dom=new JSDOM(fs.readFileSync(__dirname+'/index.html','utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,''),{url:'https://example.test/',runScripts:'outside-only'});
 const w=dom.window,d=w.document;
 w.scrollTo=()=>{};w.alert=message=>alerts.push(String(message));
 w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
 w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'));};
 w.eval(fs.readFileSync(__dirname+'/ui-icons.js','utf8'));
 const source=fs.readFileSync(__dirname+'/app.js','utf8');
-w.eval(source.split('/* Interaktionen */')[0]+'\\nwindow.run=code=>eval(code);');
+w.eval(source.split('/* Interaktionen */')[0]+'\nwindow.run=code=>eval(code);');
 const run=w.run;
 run("data={members:[{id:'m1',name:'Anna',active:true}],meetings:[],excursions:[],fines:[],payments:[],annualWinners:[]};page='settings';cloudReady=false;cloudUser=null;render();");
 assert.equal(run('noVoteFineEnabled()'),true,'Enabled by default');
