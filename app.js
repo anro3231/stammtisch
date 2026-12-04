@@ -109,6 +109,7 @@ function validateBackup(v){
 }
 
 function loadData(){try{const raw=localStorage.getItem(DATA_KEY);return raw?assertData(JSON.parse(raw)):DEFAULT();}catch(err){alert('Gespeicherte Daten konnten nicht geladen werden. Bitte keine neuen Daten speichern, bevor eine Sicherung geprüft wurde.');return DEFAULT();}}
+let cashbookListLimit=5;
 let adminEntry=null;
 const memberHistoryLimits=new Map();
 let calendarMonth=today().slice(0,7), calendarSelected=today(), birthdays=[];
@@ -519,7 +520,7 @@ function rankingHTML(){const current=Number(yearOf(today()));const years=[...new
 function finesHTML(){
  const fines=[...data.fines].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
  const total=fines.reduce((s,f)=>s+n(f.amountCents),0),paid=data.payments.reduce((s,p)=>s+n(p.amountCents),0);
- const c=cash(),entries=cashHistory().slice(0,18),next=dueMonthlyPosts();
+ const c=cash(),entries=cashHistory().slice(0,cashbookListLimit),next=dueMonthlyPosts();
  return `${pageHead('','Kassa','')}
  <div class="cash-hero"><span>Aktueller Kontostand</span><div class="cash-balance">${money(accountBalance())}</div><div class="cash-hero-actions"><button class="button" data-action="cash-balance">Kontostand ändern</button><button class="ghost" data-action="cash-expense">− Ausgabe</button></div></div>
  <section class="card"><div class="row cash-setup"><div><h2>Monatsbeiträge</h2><p class="hint">${money(c.monthlyAmountCents)} je aktivem Mitglied · am ${c.monthlyDay||1}. · ab ${esc(c.monthlyStartMonth||'–')}</p></div><button class="smallbtn" data-action="cash-settings">Ändern</button></div>
@@ -527,7 +528,7 @@ function finesHTML(){
  <div class="row cash-inline"><span>${activeCashMembers().length} aktive Mitglieder</span><strong>${money(activeCashMembers().length*c.monthlyAmountCents)} / Monat</strong></div></section>
  <div class="metric-grid"><div class="metric"><small>Strafen gesamt</small><div class="value">${money(total)}</div></div><div class="metric"><small>Strafen bezahlt</small><div class="value green">${money(paid)}</div></div><div class="metric"><small>Strafen offen</small><div class="value red">${money(total-paid)}</div></div><div class="metric"><small>Straf-Einträge</small><div class="value">${fines.length}</div></div></div>
  <section class="card"><div class="row"><h2>Kassenbuch</h2><button class="smallbtn" data-action="cash-expense">+ Ausgabe</button></div>
- ${entries.length?`<div class="list">${entries.map(t=>`<div class="item"><div class="details"><strong>${t.type==='monthly'?'Monatsbeiträge '+esc(t.month):t.type==='expense'?'Ausgabe':t.type==='adjustment'?'Kontostand angepasst':'Strafe bezahlt'}</strong><small>${esc(t.note||'')}${t.type==='monthly'?` · ${t.memberCount} × ${money(t.perMemberCents)}`:''}</small></div><div class="right"><strong class="cash-amount ${t.amountCents<0?'negative':'positive'}">${t.amountCents>0?'+':''}${money(t.amountCents)}</strong>${t.type==='expense'||t.type==='adjustment'?`<div><button class="smallbtn" data-action="cash-reverse" data-id="${t.id}">Stornieren</button></div>`:''}</div></div>`).join('')}</div>`:empty('📒','Noch keine Buchungen')}</section>
+ ${entries.length?`<div class="list">${entries.map(t=>`<div class="item"><div class="details"><strong>${t.type==='monthly'?'Monatsbeiträge '+esc(t.month):t.type==='expense'?'Ausgabe':t.type==='adjustment'?'Kontostand angepasst':'Strafe bezahlt'}</strong><small>${esc(t.note||'')}${t.type==='monthly'?` · ${t.memberCount} × ${money(t.perMemberCents)}`:''}</small></div><div class="right"><strong class="cash-amount ${t.amountCents<0?'negative':'positive'}">${t.amountCents>0?'+':''}${money(t.amountCents)}</strong>${t.type==='expense'||t.type==='adjustment'?`<div><button class="smallbtn" data-action="cash-reverse" data-id="${t.id}">Stornieren</button></div>`:''}</div></div>`).join('')}</div>${cashHistory().length>cashbookListLimit?'<button type="button" class="ghost" data-cash-more>Mehr laden</button>':''}`:empty('📒','Noch keine Buchungen')}</section>
  <div class="toolbar"><button class="button" data-action="fine-new">+ Strafe</button></div>
  <div class="card"><h2>Offene Strafen pro Mitglied</h2>${data.members.length?`<div class="list">${[...data.members].sort((a,b)=>{const aa=data.fines.filter(f=>f.memberId===a.id).reduce((s,f)=>s+fineOpen(f),0),bb=data.fines.filter(f=>f.memberId===b.id).reduce((s,f)=>s+fineOpen(f),0);return bb-aa||byName(a,b)}).map(m=>{const mf=fines.filter(f=>f.memberId===m.id),open=mf.reduce((s,f)=>s+fineOpen(f),0);return `<div class="item"><div class="avatar">${esc(initials(m.name))}</div><div class="details"><strong>${esc(m.name)}</strong><small>${mf.length} Strafen</small></div><span class="number ${open?'':'muted'}">${money(open)}</span></div>`}).join('')}</div>`:empty('💶','Noch keine Mitglieder')}</div>
  <section class="card"><h2>Einzelne Strafen</h2>${filteredFineListHTML(fines,true)}</section>${transferAccountHTML()}`;
