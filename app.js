@@ -696,7 +696,7 @@ function fineForm(){
 }
 function payForm(id){
  const f=data.fines.find(x=>x.id===id);if(!f)return;const open=fineOpen(f);
- modal('Zahlung erfassen',`<div class="notice"><strong>${esc(member(f.memberId)?.name||'Mitglied')}</strong><br>${esc(f.reason)}<br>Offen: <strong>${money(open)}</strong></div><form data-form="payment"><input name="fineId" type="hidden" value="${f.id}"><div class="field"><label>Betrag (€)</label><input name="amount" inputmode="decimal" type="text" value="${(open/100).toFixed(2).replace('.',',')}" required></div><div class="field"><label>Zahlungsart</label><select name="method"><option>Bar</option><option>Überweisung</option><option>Sonstiges</option></select></div><div class="field"><label>Notiz</label><input name="note" maxlength="200" placeholder="Optional"></div>${footer('Zahlung buchen')}</form>`);
+ modal('Zahlung erfassen',`<div class="notice"><strong>${esc(member(f.memberId)?.name||'Mitglied')}</strong><br>${esc(f.reason)}<br>Offen: <strong>${money(open)}</strong></div><form data-form="payment"><input name="fineId" type="hidden" value="${f.id}"><p class="hint">Es wird der vollständige offene Betrag von <strong>${money(open)}</strong> verbucht.</p><div class="field"><label>Zahlungsart</label><select name="method"><option>Bar</option><option>Überweisung</option><option>Sonstiges</option></select></div><div class="field"><label>Notiz</label><input name="note" maxlength="200" placeholder="Optional"></div>${footer('Zahlung buchen')}</form>`);
 }
 function fineView(id){
  const f=data.fines.find(x=>x.id===id);if(!f)return;
@@ -788,8 +788,7 @@ function saveFine(fd){
 }
 function savePayment(fd){
  const fine=data.fines.find(f=>f.id===fd.get('fineId'));if(!fine)return;
- const amount=moneyToCents(fd.get('amount'));
- if(!Number.isSafeInteger(amount)||amount<=0||amount>fineOpen(fine))return alert(`Zahlung muss größer als 0 € und maximal ${money(fineOpen(fine))} sein.`);
+ const amount=fineOpen(fine);if(amount<=0)return alert('Diese Strafe ist bereits vollständig bezahlt.');
  data.payments.push({id:uid(),fineId:fine.id,date:today(),amountCents:amount,method:String(fd.get('method')||'Bar'),note:String(fd.get('note')||'').trim()});
  closeModal();persist();
 }
