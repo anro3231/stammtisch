@@ -23,7 +23,8 @@ function filteredFineListHTML(items,admin=false,cashier=false){
 }
 function orderedFines(items){return [...items].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.id).localeCompare(String(a.id)));}
 function fineListDate(value){const s=String(value||'').slice(0,10),m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/),d=s.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);return m?`${m[3]}.${m[2]}.${m[1]}`:d?s:'–';}
-function finePaidDate(f){if(f.paidDate)return fineListDate(f.paidDate);let paid=0;const payments=data.payments.filter(p=>p.fineId===f.id).sort((a,b)=>String(a.date||a.paid_at||a.payment_date||a.created_at||a.createdAt||'').localeCompare(String(b.date||b.paid_at||b.payment_date||b.created_at||b.createdAt||''))||String(a.id).localeCompare(String(b.id)));for(const payment of payments){paid+=n(payment.amountCents);if(paid>=n(f.amountCents)){const date=payment.date||payment.paid_at||payment.payment_date||payment.paidAt||payment.created_at||payment.createdAt||'';return date?fineListDate(String(date).slice(0,10)):'Datum nicht erfasst';}}return '';}
+function finePaymentDate(p){const transaction=(data.cashbook?.transactions||[]).find(t=>String(t.id)===String(p.id));return p.date||p.paid_at||p.payment_date||p.paidAt||p.created_at||p.createdAt||transaction?.date||'';}
+function finePaidDate(f){if(f.paidDate)return fineListDate(f.paidDate);let paid=0;const payments=data.payments.filter(p=>String(p.fineId)===String(f.id)).sort((a,b)=>String(finePaymentDate(a)).localeCompare(String(finePaymentDate(b)))||String(a.id).localeCompare(String(b.id)));for(const payment of payments){paid+=n(payment.amountCents);if(paid>=n(f.amountCents)){const date=finePaymentDate(payment);return date?fineListDate(String(date).slice(0,10)):'Datum nicht erfasst';}}return '';}
 function compactFineListHTML(items,admin=false,cashier=false){
  const fines=orderedFines(items);
  if(!fines.length)return '<p class="muted">Keine Strafen für diese Auswahl.</p>';
