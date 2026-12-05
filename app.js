@@ -22,8 +22,8 @@ function filteredFineListHTML(items,admin=false){
  return statusButtons+filters+compactFineListHTML(filtered.slice(0,fineListLimit),admin)+(filtered.length?`<div class="fine-pagination"><p class="muted tiny">${Math.min(fineListLimit,filtered.length)} von ${filtered.length} Strafen</p>${filtered.length>fineListLimit?'<button type="button" class="ghost" data-fines-more>Mehr laden</button>':''}</div>`:'');
 }
 function orderedFines(items){return [...items].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.id).localeCompare(String(a.id)));}
-function fineListDate(value){const m=String(value||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?`${m[3]}.${m[2]}.${m[1]}`:'–';}
-function finePaidDate(f){let paid=0;const payments=data.payments.filter(p=>p.fineId===f.id).sort((a,b)=>String(a.date||a.paid_at||a.payment_date||a.created_at||a.createdAt||'').localeCompare(String(b.date||b.paid_at||b.payment_date||b.created_at||b.createdAt||''))||String(a.id).localeCompare(String(b.id)));for(const payment of payments){paid+=n(payment.amountCents);if(paid>=n(f.amountCents)){const date=payment.date||payment.paid_at||payment.payment_date||payment.paidAt||payment.created_at||payment.createdAt||'';return date?fineListDate(String(date).slice(0,10)):'Datum nicht erfasst';}}return '';}
+function fineListDate(value){const s=String(value||'').slice(0,10),m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/),d=s.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);return m?`${m[3]}.${m[2]}.${m[1]}`:d?s:'–';}
+function finePaidDate(f){if(f.paidDate)return fineListDate(f.paidDate);let paid=0;const payments=data.payments.filter(p=>p.fineId===f.id).sort((a,b)=>String(a.date||a.paid_at||a.payment_date||a.created_at||a.createdAt||'').localeCompare(String(b.date||b.paid_at||b.payment_date||b.created_at||b.createdAt||''))||String(a.id).localeCompare(String(b.id)));for(const payment of payments){paid+=n(payment.amountCents);if(paid>=n(f.amountCents)){const date=payment.date||payment.paid_at||payment.payment_date||payment.paidAt||payment.created_at||payment.createdAt||'';return date?fineListDate(String(date).slice(0,10)):'Datum nicht erfasst';}}return '';}
 function compactFineListHTML(items,admin=false){
  const fines=orderedFines(items);
  if(!fines.length)return '<p class="muted">Keine Strafen für diese Auswahl.</p>';
@@ -796,7 +796,7 @@ function saveFine(fd){
 function savePayment(fd){
  const fine=data.fines.find(f=>f.id===fd.get('fineId'));if(!fine)return;
  const amount=fineOpen(fine);if(amount<=0)return alert('Diese Strafe ist bereits vollständig bezahlt.');
- data.payments.push({id:uid(),fineId:fine.id,date:today(),amountCents:amount,method:String(fd.get('method')||'Bar'),note:String(fd.get('note')||'').trim()});
+ const paidDate=today();data.payments.push({id:uid(),fineId:fine.id,date:paidDate,amountCents:amount,method:String(fd.get('method')||'Bar'),note:String(fd.get('note')||'').trim()});fine.paidDate=paidDate;
  closeModal();persist();
 }
 async function reloadReaderAdminData(){
@@ -1227,8 +1227,8 @@ document.addEventListener('click',async ev=>{
  case'meeting-delete':{const m=data.meetings.find(x=>x.id===id),linked=data.fines.filter(f=>f.meetingId===id);if(!m)break;if(linked.some(f=>finePaid(f.id)>0))return alert('Stammtisch mit bereits bezahlten Strafen kann nicht gelöscht werden.');if(confirm('Diesen Stammtisch und seine unbezahlten Abwesenheitsstrafen endgültig löschen?')){data.meetings=data.meetings.filter(x=>x.id!==id);data.fines=data.fines.filter(f=>f.meetingId!==id);closeModal();persist();
  if(!navigator.onLine||!cloudUser||!cloudReady)alert('Lokal gelöscht. Im Mitgliederportal verschwindet der Stammtisch, sobald dein Gerät wieder online ist und der neue Cloud-Stand synchronisiert wurde.');
  }break;}
- case'payment-delete':{const p=data.payments.find(x=>x.id===id);if(p&&confirm('Diese Zahlung stornieren? Der Betrag wird wieder offen.')){const fid=p.fineId;data.payments=data.payments.filter(x=>x.id!==id);closeModal();persist();fineView(fid);}break;}
- case'fine-payment-reverse':{const f=data.fines.find(x=>x.id===id);if(f&&finePaid(f.id)>=n(f.amountCents)&&confirm('Die gesamte Bezahlung dieser Strafe stornieren? Die Strafe wird wieder offen.')){data.payments=data.payments.filter(p=>p.fineId!==id);closeModal();persist();}break;}
+ case'payment-delete':{const p=data.payments.find(x=>x.id===id);if(p&&confirm('Diese Zahlung stornieren? Der Betrag wird wieder offen.')){const fid=p.fineId;data.payments=data.payments.filter(x=>x.id!==id);const fine=data.fines.find(f=>f.id===fid);if(fine&&finePaid(fid)<n(fine.amountCents))fine.paidDate='';closeModal();persist();fineView(fid);}break;}
+ case'fine-payment-reverse':{const f=data.fines.find(x=>x.id===id);if(f&&finePaid(f.id)>=n(f.amountCents)&&confirm('Die gesamte Bezahlung dieser Strafe stornieren? Die Strafe wird wieder offen.')){data.payments=data.payments.filter(p=>p.fineId!==id);f.paidDate='';closeModal();persist();}break;}
  case'fine-delete':{const f=data.fines.find(x=>x.id===id);if(f&&confirm(finePaid(f.id)>0?'Diese Strafe und alle zugehörigen Zahlungen endgültig löschen?':'Diese noch unbezahlte Strafe endgültig löschen?')){data.fines=data.fines.filter(x=>x.id!==id);data.payments=data.payments.filter(p=>p.fineId!==id);closeModal();persist();}break;}
  case'audit-list':await openAudit();break;case'audit-detail':auditDetail(id);break;case'backup-list':await openBackups();break;case'backup-create':await createCloudBackup();break;case'backup-export':await exportCloudBackup(id);break;case'backup-restore':await restoreCloudBackup(id);break;case'notice-new':newNoticeForm();break;case'notice-manage':await manageNotices();break;case'notice-revoke':await revokeNotice(id);break;case'reader-access':await readerAccess();break;case'vote-settings':voteSettingsForm();break;case'cloud-setup':cloudForm();break;
  case'cloud-check':closeModal();await syncCloud();break;
