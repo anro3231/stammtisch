@@ -414,7 +414,8 @@ BEGIN
         'date', v_today,
         'amountCents', v_amount,
         'method', v_method,
-        'note', v_note
+        'note', v_note,
+        'cashierId', (SELECT p.member_id FROM public.fantastix_reader_profiles p WHERE p.user_id = auth.uid())
       ));
     v_doc := jsonb_set(v_doc, '{payments}', v_payments, true);
 
