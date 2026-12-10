@@ -27,9 +27,15 @@ function finePaymentDate(p){const transaction=cashHistory().find(t=>String(t.id)
 function fineMeetingDate(f){const meeting=f.meetingId?(data.meetings||[]).find(m=>String(m.id)===String(f.meetingId)):null;const date=meeting?.date||f.meetingDate||'';return date?fineListDate(date):'';}
 function finePaidDate(f){if(f.paidDate)return fineListDate(f.paidDate);let paid=0;const payments=data.payments.filter(p=>String(p.fineId)===String(f.id)).sort((a,b)=>String(finePaymentDate(a)).localeCompare(String(finePaymentDate(b)))||String(a.id).localeCompare(String(b.id)));for(const payment of payments){paid+=n(payment.amountCents);if(paid>=n(f.amountCents)){const date=finePaymentDate(payment);return date?fineListDate(String(date).slice(0,10)):'Datum nicht erfasst';}}return '';}
 function finePaidSortDate(f){
- const normalize=value=>{const s=String(value||'').slice(0,10),iso=s.match(/^(\\d{4})-(\\d{2})-(\\d{2})$/),de=s.match(/^(\\d{2})\\.(\\d{2})\\.(\\d{4})$/);return iso?s:de?\x60${de[3]}-${de[2]}-${de[1]}\x60:s;};
+ const normalize=value=>{
+  const s=String(value||'').slice(0,10);
+  if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;
+  const de=s.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+  return de?de[3]+'-'+de[2]+'-'+de[1]:s;
+ };
  if(f.paidDate)return normalize(f.paidDate);
- let paid=0;const payments=data.payments.filter(p=>String(p.fineId)===String(f.id)).sort((a,b)=>String(finePaymentDate(a)).localeCompare(String(finePaymentDate(b)))||String(a.id).localeCompare(String(b.id)));
+ let paid=0;
+ const payments=data.payments.filter(p=>String(p.fineId)===String(f.id)).sort((a,b)=>String(finePaymentDate(a)).localeCompare(String(finePaymentDate(b)))||String(a.id).localeCompare(String(b.id)));
  for(const payment of payments){paid+=n(payment.amountCents);if(paid>=n(f.amountCents))return normalize(finePaymentDate(payment));}
  return '';
 }
@@ -66,7 +72,7 @@ const BASELINE_KEY = 'stammtischplus.cloud.baseline.v1';
 const SNAP_DB = 'stammtischplus-local-snapshots-v1';
 const SNAP_STORE = 'versions';
 const SNAP_LIMIT = 50;
-const APP_VERSION = window.FX_VERSION || "4.3.8";
+const APP_VERSION = window.FX_VERSION || "4.3.19";
 const DEFAULT = () => ({version:1,modifiedAt:new Date().toISOString(),members:[],meetings:[],excursions:[],fines:[],payments:[],annualWinners:[]});
 const $ = s => document.querySelector(s);
 const uid = () => crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
