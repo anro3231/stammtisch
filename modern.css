@@ -392,3 +392,8 @@ dialog.fx-inbox-dialog{position:fixed;inset:0;width:min(600px,calc(100% - 24px))
 .metric.fine-paid-total .value,.metric.fine-open-total .value{color:#1b6541!important}
 /* Kassa: bezahlte Strafen immer grün darstellen (auch im Lesemodus). */
 .metric .value.green{color:#1b6541!important}
+/* Kassa: drei Kennzahlen immer nebeneinander, auch auf schmalen Displays. */
+.cash-metrics-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cash-metrics-grid .metric{padding:10px 8px}
+.cash-metrics-grid .metric small{font-size:clamp(9px,2.7vw,11px);overflow-wrap:anywhere}
+.cash-metrics-grid .metric .value{font-size:clamp(15px,4.2vw,22px);letter-spacing:-.6px;overflow-wrap:anywhere}
