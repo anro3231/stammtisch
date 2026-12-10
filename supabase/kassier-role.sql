@@ -281,7 +281,20 @@ BEGIN
 
   RETURN jsonb_build_object(
     'members', v_members,
-    'fines', coalesce(v_doc->'fines', '[]'::jsonb),
+    'fines', coalesce((
+      SELECT jsonb_agg(
+        f.value || jsonb_build_object(
+          'meetingDate',
+          coalesce((
+            SELECT m.value->>'date'
+            FROM pg_catalog.jsonb_array_elements(coalesce(v_doc->'meetings', '[]'::jsonb)) m(value)
+            WHERE m.value->>'id' = f.value->>'meetingId'
+            LIMIT 1
+          ), '')
+        )
+      )
+      FROM pg_catalog.jsonb_array_elements(coalesce(v_doc->'fines', '[]'::jsonb)) f(value)
+    ), '[]'::jsonb),
     'payments', coalesce(v_doc->'payments', '[]'::jsonb),
     'cashbook', jsonb_build_object(
       'balanceCents', v_balance,
