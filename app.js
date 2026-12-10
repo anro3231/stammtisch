@@ -25,13 +25,14 @@ function orderedFines(items){return [...items].sort((a,b)=>String(b.date||'').lo
 function fineListDate(value){const s=String(value||'').slice(0,10),m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/),d=s.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);return m?`${m[3]}.${m[2]}.${m[1]}`:d?s:'–';}
 function finePaymentDate(p){const transaction=cashHistory().find(t=>String(t.id)===String(p.id));return p.date||p.paid_at||p.payment_date||p.paidAt||p.created_at||p.createdAt||transaction?.date||'';}
 function finePaidDate(f){if(f.paidDate)return fineListDate(f.paidDate);let paid=0;const payments=data.payments.filter(p=>String(p.fineId)===String(f.id)).sort((a,b)=>String(finePaymentDate(a)).localeCompare(String(finePaymentDate(b)))||String(a.id).localeCompare(String(b.id)));for(const payment of payments){paid+=n(payment.amountCents);if(paid>=n(f.amountCents)){const date=finePaymentDate(payment);return date?fineListDate(String(date).slice(0,10)):'Datum nicht erfasst';}}return '';}
+function finePaidBy(f){let paid=0;const payments=data.payments.filter(p=>String(p.fineId)===String(f.id)).sort((a,b)=>String(finePaymentDate(a)).localeCompare(String(finePaymentDate(b)))||String(a.id).localeCompare(String(b.id)));for(const payment of payments){paid+=n(payment.amountCents);if(paid>=n(f.amountCents))return payment.cashierId?(member(payment.cashierId)?.name||''):'';}return '';}
 function compactFineListHTML(items,admin=false){
  const fines=orderedFines(items);
  if(!fines.length)return '<p class="muted">Keine Strafen für diese Auswahl.</p>';
  return `<div class="fine-entry-list">${fines.map(f=>{const open=admin?fineOpen(f):Math.max(0,n(f.amountCents)-data.payments.filter(p=>p.fineId===f.id).reduce((sum,p)=>sum+n(p.amountCents),0));const name=admin?(member(f.memberId)?.name||'(gelöschtes Mitglied)'):memberName(f.memberId);return `<article class="fine-entry" data-fine-row="${esc(f.id)}">
  <div class="fine-entry-top"><div class="fine-entry-person"><strong>${esc(name)}</strong><time class="fine-date" ${f.date?`datetime="${esc(f.date)}"`:''}>${fineListDate(f.date)}</time></div><strong class="fine-entry-amount">${money(n(f.amountCents))}</strong></div>
  <div class="fine-entry-reason">${esc(f.reason||'Strafe')}</div>
- <div class="fine-entry-bottom"><div><span class="fine-status ${open?'is-unpaid':'is-paid'}">${open?'Nicht bezahlt':'Bezahlt'}</span>${!open&&finePaidDate(f)?`<small class="fine-paid-date">Bezahlt am: ${finePaidDate(f)}</small>`:''}</div>${admin?`<div class="fine-actions">${open?`<button type="button" class="smallbtn" data-action="fine-pay" data-id="${esc(f.id)}">Kassieren</button><button type="button" class="smallbtn danger-btn" data-action="fine-delete" data-id="${esc(f.id)}">Strafe löschen</button>`:`<button type="button" class="smallbtn" data-action="fine-payment-reverse" data-id="${esc(f.id)}">Bezahlung stornieren</button><button type="button" class="smallbtn danger-btn" data-action="fine-delete" data-id="${esc(f.id)}">Strafe löschen</button>`}</div>`:''}</div>
+ <div class="fine-entry-bottom"><div><span class="fine-status ${open?'is-unpaid':'is-paid'}">${open?'Nicht bezahlt':'Bezahlt'}</span>${!open&&finePaidDate(f)?`<small class="fine-paid-date">Bezahlt am: ${finePaidDate(f)}${finePaidBy(f)?` (Kassiert von ${esc(finePaidBy(f))})`:''}</small>`:''}</div>${admin?`<div class="fine-actions">${open?`<button type="button" class="smallbtn" data-action="fine-pay" data-id="${esc(f.id)}">Kassieren</button><button type="button" class="smallbtn danger-btn" data-action="fine-delete" data-id="${esc(f.id)}">Strafe löschen</button>`:`<button type="button" class="smallbtn" data-action="fine-payment-reverse" data-id="${esc(f.id)}">Bezahlung stornieren</button><button type="button" class="smallbtn danger-btn" data-action="fine-delete" data-id="${esc(f.id)}">Strafe löschen</button>`}</div>`:''}</div>
  <div class="fine-entry-by">Eingetragen von: ${esc(member(f.createdBy)?.name||'Nicht erfasst')}</div>
  </article>`;}).join('')}</div>`;
 }
@@ -797,7 +798,7 @@ function saveFine(fd){
 function savePayment(fd){
  const fine=data.fines.find(f=>f.id===fd.get('fineId'));if(!fine)return;
  const amount=fineOpen(fine);if(amount<=0)return alert('Diese Strafe ist bereits vollständig bezahlt.');
- const paidDate=today();data.payments.push({id:uid(),fineId:fine.id,date:paidDate,amountCents:amount,method:String(fd.get('method')||'Bar'),note:String(fd.get('note')||'').trim()});fine.paidDate=paidDate;
+ const paidDate=today();data.payments.push({id:uid(),fineId:fine.id,date:paidDate,amountCents:amount,method:String(fd.get('method')||'Bar'),note:String(fd.get('note')||'').trim(),cashierId:readerProfiles.find(p=>p.user_id===cloudUser?.id)?.member_id||null});fine.paidDate=paidDate;
  closeModal();persist();
 }
 async function reloadReaderAdminData(){
