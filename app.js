@@ -17,7 +17,7 @@ function fineMemberFilterHTML(){
  return `<div class="field fine-filter"><label for="fine-member-filter">Strafen nach Mitglied filtern</label><select id="fine-member-filter"><option value="">Alle Mitglieder</option>${ids.sort((a,b)=>name(a).localeCompare(name(b),'de')).map(id=>`<option value="${esc(id)}" ${fineMemberFilter===id?'selected':''}>${esc(name(id))}</option>`).join('')}</select></div>`;
 }
 function filteredFineListHTML(items,admin=false){
- const filters=fineMemberFilterHTML(),statusItems=items.filter(f=>fineStatusFilter==='all'||(fineStatusFilter==='paid'?fineOpen(f)===0:fineOpen(f)>0)),filtered=orderedFines(statusItems.filter(f=>!fineMemberFilter||f.memberId===fineMemberFilter));
+ const filters=fineMemberFilterHTML(),statusItems=items.filter(f=>fineStatusFilter==='all'||(fineStatusFilter==='paid'?fineOpen(f)===0:fineOpen(f)>0)),filteredItems=statusItems.filter(f=>!fineMemberFilter||f.memberId===fineMemberFilter),filtered=fineStatusFilter==='paid'?[...filteredItems].sort((a,b)=>finePaidSortDate(b).localeCompare(finePaidSortDate(a))||String(b.id).localeCompare(String(a.id))):orderedFines(filteredItems);
  const statusButtons=`<div class="ranking-filters fine-status-filters" role="group" aria-label="Strafenstatus filtern"><button type="button" class="ranking-filter ${fineStatusFilter==='open'?'is-active':''}" data-fine-status="open" aria-pressed="${fineStatusFilter==='open'}">Offen</button><button type="button" class="ranking-filter ${fineStatusFilter==='paid'?'is-active':''}" data-fine-status="paid" aria-pressed="${fineStatusFilter==='paid'}">Bezahlt</button><button type="button" class="ranking-filter ${fineStatusFilter==='all'?'is-active':''}" data-fine-status="all" aria-pressed="${fineStatusFilter==='all'}">Alle</button></div>`;
  return statusButtons+filters+compactFineListHTML(filtered.slice(0,fineListLimit),admin)+(filtered.length?`<div class="fine-pagination"><p class="muted tiny">${Math.min(fineListLimit,filtered.length)} von ${filtered.length} Strafen</p>${filtered.length>fineListLimit?'<button type="button" class="ghost" data-fines-more>Mehr laden</button>':''}</div>`:'');
 }
@@ -26,6 +26,13 @@ function fineListDate(value){const s=String(value||'').slice(0,10),m=s.match(/^(
 function finePaymentDate(p){const transaction=cashHistory().find(t=>String(t.id)===String(p.id));return p.date||p.paid_at||p.payment_date||p.paidAt||p.created_at||p.createdAt||transaction?.date||'';}
 function fineMeetingDate(f){const meeting=f.meetingId?(data.meetings||[]).find(m=>String(m.id)===String(f.meetingId)):null;const date=meeting?.date||f.meetingDate||'';return date?fineListDate(date):'';}
 function finePaidDate(f){if(f.paidDate)return fineListDate(f.paidDate);let paid=0;const payments=data.payments.filter(p=>String(p.fineId)===String(f.id)).sort((a,b)=>String(finePaymentDate(a)).localeCompare(String(finePaymentDate(b)))||String(a.id).localeCompare(String(b.id)));for(const payment of payments){paid+=n(payment.amountCents);if(paid>=n(f.amountCents)){const date=finePaymentDate(payment);return date?fineListDate(String(date).slice(0,10)):'Datum nicht erfasst';}}return '';}
+function finePaidSortDate(f){
+ const normalize=value=>{const s=String(value||'').slice(0,10),iso=s.match(/^(\\d{4})-(\\d{2})-(\\d{2})$/),de=s.match(/^(\\d{2})\\.(\\d{2})\\.(\\d{4})$/);return iso?s:de?\x60${de[3]}-${de[2]}-${de[1]}\x60:s;};
+ if(f.paidDate)return normalize(f.paidDate);
+ let paid=0;const payments=data.payments.filter(p=>String(p.fineId)===String(f.id)).sort((a,b)=>String(finePaymentDate(a)).localeCompare(String(finePaymentDate(b)))||String(a.id).localeCompare(String(b.id)));
+ for(const payment of payments){paid+=n(payment.amountCents);if(paid>=n(f.amountCents))return normalize(finePaymentDate(payment));}
+ return '';
+}
 function finePaidBy(f){let paid=0;const payments=data.payments.filter(p=>String(p.fineId)===String(f.id)).sort((a,b)=>String(finePaymentDate(a)).localeCompare(String(finePaymentDate(b)))||String(a.id).localeCompare(String(b.id)));for(const payment of payments){paid+=n(payment.amountCents);if(paid>=n(f.amountCents))return payment.cashierId?(member(payment.cashierId)?.name||''):'';}return '';}
 function compactFineListHTML(items,admin=false){
  const fines=orderedFines(items);
