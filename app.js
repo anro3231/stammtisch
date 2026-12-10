@@ -41,7 +41,7 @@ function finePaidSortDate(f){
 }
 function finePaidBy(f){let paid=0;const payments=data.payments.filter(p=>String(p.fineId)===String(f.id)).sort((a,b)=>String(finePaymentDate(a)).localeCompare(String(finePaymentDate(b)))||String(a.id).localeCompare(String(b.id)));for(const payment of payments){paid+=n(payment.amountCents);if(paid>=n(f.amountCents))return payment.cashierId?(member(payment.cashierId)?.name||''):'';}return '';}
 function compactFineListHTML(items,admin=false){
- const fines=orderedFines(items);
+ const fines=items;
  if(!fines.length)return '<p class="muted">Keine Strafen für diese Auswahl.</p>';
  return `<div class="fine-entry-list">${fines.map(f=>{const open=admin?fineOpen(f):Math.max(0,n(f.amountCents)-data.payments.filter(p=>p.fineId===f.id).reduce((sum,p)=>sum+n(p.amountCents),0));const name=admin?(member(f.memberId)?.name||'(gelöschtes Mitglied)'):memberName(f.memberId);return `<article class="fine-entry" data-fine-row="${esc(f.id)}">
  <div class="fine-entry-top"><div class="fine-entry-person"><strong>${esc(name)}</strong><time class="fine-date" ${f.date?`datetime="${esc(f.date)}"`:''}>${fineListDate(f.date)}</time></div><strong class="fine-entry-amount">${money(n(f.amountCents))}</strong></div>
