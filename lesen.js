@@ -159,7 +159,7 @@ function nextTrip(){return [...(data?.excursions||[])].filter(x=>!x.completed&&(
 function excursionOwn(x){return excursionVotes.find(v=>v.excursion_id===x.id&&v.member_id===profile?.member_id);}
 function excursionCount(id){const votes=excursionVotes.filter(v=>v.excursion_id===id);return {yes:votes.filter(v=>v.status==='yes').length,unsure:votes.filter(v=>v.status==='unsure').length,no:votes.filter(v=>v.status==='no').length,open:data.members.filter(m=>m.active!==false&&!votes.some(v=>v.member_id===m.id)).length};}
 function excursionRoster(x){return `<div class="attendee-block"><div class="roster-header"><strong>Rückmeldungen</strong><small>${readerCountSummary(excursionCount(x.id))}</small></div><div class="roster-list">${memberOrder().filter(m=>m.active!==false||excursionVotes.some(v=>v.excursion_id===x.id&&v.member_id===m.id)).map(m=>{const v=excursionVotes.find(v=>v.excursion_id===x.id&&v.member_id===m.id);return `<div class="roster-row"><div class="roster-name">${avatarFor(m.id)} <span class="roster-name-text">${esc(m.name)}</span></div><div class="roster-right"><span class="chip ${v?.status==='yes'?'yes-chip':v?.status==='no'?'no-chip':v?.status==='unsure'?'gray':'gray'}">${voteStatusHTML(v?.status)}</span>${voteStampHTML(v?.updated_at,!!(v?.admin_cast||v?.admin_locked))}</div></div>`}).join('')}</div></div>`;}
-const stats=(id,y)=>data.meetings.filter(m=>m.date<=today()&&(!y||m.date.startsWith(y))&&effective(m,id)?.status==='present').length;
+const stats=(id,y)=>data.meetings.filter(m=>m.rankExcluded!==true&&m.date<=today()&&(!y||m.date.startsWith(y))&&effective(m,id)?.status==='present').length;
 const count=(m,y)=>y?stats(m.id,y)+(y==='2026'?n(m.historical2026Count):0):stats(m.id)+n(m.historicalCount);
 const ranks=y=>[...data.members].map(m=>({...m,count:count(m,y)})).sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,'de'));
 function leaders(y){const rows=ranks(y);return rows.length&&rows[0].count>0?rows.filter(m=>m.count===rows[0].count):[];}
@@ -303,7 +303,7 @@ function meetings(){
  if(readerEntry?.kind==='meeting'&&data.meetings.some(m=>m.id===readerEntry.id))return meetingDetails(readerEntry.id);
  const items=(meetingListFilter==='upcoming'?data.meetings.filter(m=>m.date>=today()).sort(upcomingTermOrder):data.meetings.filter(m=>m.date<today()).sort(pastTermOrder));
  const groups=[{title:meetingListFilter==='upcoming'?'Anstehend':'Vergangen',items}];
- const entry=m=>`<button type="button" class="reader-entry" data-reader-meeting="${esc(m.id)}" aria-label="Stammtisch am ${esc(dateLabel(m.date))} öffnen">${termEntryBody({date:m.date,title:dateLabel(m.date),time:timeLabel(m.time),location:m.location||'Gasthaus noch offen',organizers:section('members')?'Organisator: '+(member(m.organizerId)?.name||'Noch offen'):'',summary:section('members')?readerCountSummary(rsvpCounts(m)):''})}</button>`;
+ const entry=m=>`<button type="button" class="reader-entry" data-reader-meeting="${esc(m.id)}" aria-label="Stammtisch am ${esc(dateLabel(m.date))} öffnen">${termEntryBody({date:m.date,title:dateLabel(m.date),time:timeLabel(m.time),location:m.location||'Gasthaus noch offen',organizers:section('members')?'Organisator: '+(member(m.organizerId)?.name||'Noch offen'):'',summary:`${section('members')?readerCountSummary(rsvpCounts(m)):''}${m.rankExcluded===true?'<span class="chip gray">Zählt nicht zur Rangliste</span>':''}`})}</button>`;
  return `${heading('Stammtische')}<div class="term-action-filter-row"><div class="term-action-filters">${termFilterControls('meeting',meetingListFilter)}</div></div>${termListGroups(groups,entry,'Noch keine Stammtische.')}`;
 }
 function termStatusHTML(label){const kind={'Heute':'today','Geplant':'planned','Vergangen':'past','Abgeschlossen':'closed','Läuft':'live','In Planung':'draft'}[label]||'draft';return `<span class="chip meeting-status status-${kind}">${esc(label)}</span>`;}
@@ -382,6 +382,7 @@ function meetingDetails(id){
  const items=data.meetings.filter(m=>m.id===id);
  return `${readerEntryBack('Stammtische')}${heading('Stammtisch')}${items.length?items.map(m=>`<section class="card meeting-card">
  ${votingDetailsHeader({date:m.date,dateText:dateLabel(m.date),time:timeLabel(m.time),location:m.location||'Gasthaus noch offen',organizers:section('members')?'Organisator: '+(member(m.organizerId)?.name||'Noch offen'):''})}
+ ${m.rankExcluded===true?'<div class="notice warning" role="status">Dieser Stammtisch zählt nicht zur Rangliste.</div>':''}
  ${section('absences')&&m.notes?`<p class="term-detail-description">${esc(m.notes)}</p>`:''}
  ${organizerMeetingEditor(m)}
  ${votePanel(m)}
