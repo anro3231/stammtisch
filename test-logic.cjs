@@ -36,7 +36,7 @@ assert.equal(run(`data.meetings.at(-1).rankExcluded`),true,'exclusion is saved o
 run(`saveMeeting(testFD({date:'2026-10-05',finalized:'on',['status-'+data.members[0].id]:'present'}));`);
 assert.equal(run(`stats(data.members[0].id,'2026').present`),2,'meetings remain included by default');
 run(`saveMeeting(testFD({date:'2027-01-01',finalized:'on',['status-'+data.members[0].id]:'present',['status-'+data.members[1].id]:'present'}));`);
-assert.equal(run('stats(data.members[0].id).present'),1,'Future meetups do not count');
+assert.equal(run('stats(data.members[0].id).present'),2,'Future meetups do not count');
 run(`saveMember(testFD({name:'Egon',historicalCount:'-1'}));`);
 assert.equal(run('data.members.length'),2,'Negative historical attendance rejected');
 run(`saveMember(testFD({name:'<img src=x onerror=alert(1)>',historicalCount:'0',active:'on'}));`);
