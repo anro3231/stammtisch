@@ -30,6 +30,11 @@ run(`saveMeeting(testFD({date:'2026-09-21',location:'', ['status-'+data.members[
 assert.equal(run(`stats(data.members[0].id,'2026').present`),1,'Draft does not count');
 assert.equal(run(`rankRows(null)[0].count`),48,'all-time includes initial offset');
 assert.equal(run(`rankRows('2026')[0].count`),1,'yearly excludes offset');
+run(`saveMeeting(testFD({date:'2026-09-28',finalized:'on',excludeFromRanking:'on',['status-'+data.members[0].id]:'present'}));`);
+assert.equal(run(`stats(data.members[0].id,'2026').present`),1,'excluded meeting does not affect yearly ranking');
+assert.equal(run(`data.meetings.at(-1).rankExcluded`),true,'exclusion is saved on the meeting');
+run(`saveMeeting(testFD({date:'2026-10-05',finalized:'on',['status-'+data.members[0].id]:'present'}));`);
+assert.equal(run(`stats(data.members[0].id,'2026').present`),2,'meetings remain included by default');
 run(`saveMeeting(testFD({date:'2027-01-01',finalized:'on',['status-'+data.members[0].id]:'present',['status-'+data.members[1].id]:'present'}));`);
 assert.equal(run('stats(data.members[0].id).present'),1,'Future meetups do not count');
 run(`saveMember(testFD({name:'Egon',historicalCount:'-1'}));`);
